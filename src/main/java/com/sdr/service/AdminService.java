@@ -3,7 +3,7 @@ package com.sdr.service;
 import java.util.List;
 import java.util.Locale;
 
-import javax.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
