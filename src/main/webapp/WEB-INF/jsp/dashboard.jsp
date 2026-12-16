@@ -5,6 +5,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <title>Dashboard | ASmitra</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -130,8 +131,8 @@
         <div class="profile-info">
             <img src="${pageContext.request.contextPath}/uploads/profile/${loggedUser.profilePhoto}">
             <div>
-                <strong>${loggedUser.name}</strong>
-                <small>${loggedUser.email}</small>
+                <strong><c:out value="${loggedUser.name}"/></strong>
+                <small><c:out value="${loggedUser.email}"/></small>
             </div>
         </div>
 
@@ -155,9 +156,10 @@
         <hr>
 
         <!-- LOGOUT -->
-        <a href="${pageContext.request.contextPath}/logout" class="logout-link">
-            🚪 Logout
-        </a>
+        <form action="${pageContext.request.contextPath}/logout" method="post" class="d-inline">
+            <input type="hidden" name="_csrf" value="${_csrf}" />
+            <button type="submit" class="logout-link border-0 bg-transparent">🚪 Logout</button>
+        </form>
 
     </div>
 </div>
@@ -216,7 +218,7 @@
                         <c:when test="${not empty todayEvents}">
                             <c:forEach items="${todayEvents}" var="e">
                                 <li class="evx-item">
-                                    <span class="evx-title">${e.title}</span>
+                                    <span class="evx-title"><c:out value="${e.title}"/></span>
                                     <span class="evx-date">${e.eventDate}</span>
                                 </li>
                             </c:forEach>

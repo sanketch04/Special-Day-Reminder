@@ -5,6 +5,7 @@ import java.time.LocalTime;
 import javax.persistence.*;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "scheduled_emails")
@@ -37,6 +38,7 @@ public class ScheduledEmail {
 		this.user = user;
 	}
 
+	@JsonIgnore
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "user_id", nullable = false)
 	private User user;

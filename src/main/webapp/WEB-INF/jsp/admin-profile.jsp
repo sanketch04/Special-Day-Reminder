@@ -2,9 +2,11 @@
     pageEncoding="UTF-8"%>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
 <meta charset="UTF-8">
 <title>Admin Profile | ASmitra</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -174,24 +176,26 @@ input[type=file] { display: none; }
     <p class="profile-sub">Manage your identity & access</p>
 
     <c:if test="${not empty success}">
-        <div class="alert-msg success">${success}</div>
+        <div class="alert-msg success"><c:out value="${success}"/></div>
     </c:if>
 
     <c:if test="${not empty error}">
-        <div class="alert-msg error">${error}</div>
+        <div class="alert-msg error"><c:out value="${error}"/></div>
     </c:if>
 
     <!-- FORM START -->
     <form action="${pageContext.request.contextPath}/admin/profile/update"
           method="post"
           enctype="multipart/form-data">
+<input type="hidden" name="_csrf" value="${_csrf}" />
+
 
         <!-- AVATAR -->
         <div class="avatar-box">
             <c:choose>
                 <c:when test="${not empty ADMIN_LOGGED_IN.profilePhoto}">
                     <img id="avatarPreview"
-                         src="${pageContext.request.contextPath}/uploads/admin/${ADMIN_LOGGED_IN.profilePhoto}">
+                         src="${pageContext.request.contextPath}/uploads/admin/${fn:escapeXml(ADMIN_LOGGED_IN.profilePhoto)}">
                 </c:when>
                 <c:otherwise>
                     <img id="avatarPreview"
@@ -214,7 +218,7 @@ input[type=file] { display: none; }
             <input type="text"
                    name="name"
                    class="form-control"
-                   value="${ADMIN_LOGGED_IN.name}"
+                   value="${fn:escapeXml(ADMIN_LOGGED_IN.name)}"
                    required>
         </div>
 
@@ -222,7 +226,7 @@ input[type=file] { display: none; }
             <label class="form-label">Email</label>
             <input type="email"
                    class="form-control"
-                   value="${ADMIN_LOGGED_IN.email}"
+                   value="${fn:escapeXml(ADMIN_LOGGED_IN.email)}"
                    readonly>
         </div>
 

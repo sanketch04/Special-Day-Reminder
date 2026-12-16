@@ -26,75 +26,52 @@ public class AdminDAOImpl implements AdminDAO {
     }
 
     @Override
-    public Admin findByEmailAndPassword(String email, String password) {
-        String hql = "from Admin where email=:email and password=:password and active=true";
+    public Admin findByEmail(String email) {
         return sessionFactory.getCurrentSession()
-                .createQuery(hql, Admin.class)
+                .createQuery("FROM Admin WHERE email = :email AND active = true", Admin.class)
                 .setParameter("email", email)
-                .setParameter("password", password)
                 .uniqueResult();
     }
-    
+
     @Override
     public List<AdminEvent> getAll() {
-        return sessionFactory
-                .getCurrentSession()
+        return sessionFactory.getCurrentSession()
                 .createQuery("FROM AdminEvent WHERE active = true", AdminEvent.class)
                 .list();
     }
-    
+
     @Override
     public long countUsers() {
-
-        String hql = "select count(u.id) from User u";
-
-        return (long) sessionFactory
-                .getCurrentSession()
-                .createQuery(hql)
+        return (long) sessionFactory.getCurrentSession()
+                .createQuery("select count(u.id) from User u")
                 .uniqueResult();
     }
-    
+
     @Override
     public long countEvents() {
-
-        String hql = "select count(e.id) from Event e";
-
-        return (long) sessionFactory
-                .getCurrentSession()
-                .createQuery(hql)
+        return (long) sessionFactory.getCurrentSession()
+                .createQuery("select count(e.id) from Event e")
                 .uniqueResult();
     }
-    
+
     @Override
     public long countSceduledEvent() {
-
-        String hql = "select count(e.id) from ScheduledEmail e";
-
-        return (long) sessionFactory
-                .getCurrentSession()
-                .createQuery(hql)
+        return (long) sessionFactory.getCurrentSession()
+                .createQuery("select count(e.id) from ScheduledEmail e")
                 .uniqueResult();
     }
-    
+
     @Override
     public long countAdminEvents() {
-
-        String hql = "select count(e.id) from AdminEvent e";
-
-        return (long) sessionFactory
-                .getCurrentSession()
-                .createQuery(hql)
+        return (long) sessionFactory.getCurrentSession()
+                .createQuery("select count(e.id) from AdminEvent e")
                 .uniqueResult();
     }
-    
+
     @Override
     public long countDayPlanned() {
-
-        String hql = "select count(e.id) from DayPlanner e";
-
-        return (long) sessionFactory
-                .getCurrentSession()
-                .createQuery(hql)
+        return (long) sessionFactory.getCurrentSession()
+                .createQuery("select count(e.id) from DayPlanner e")
                 .uniqueResult();
     }
 
@@ -105,14 +82,12 @@ public class AdminDAOImpl implements AdminDAO {
 
     @Override
     public void delete(int id) {
-        AdminEvent e = sessionFactory.getCurrentSession().get(AdminEvent.class, id);
-        if (e != null) {
-            sessionFactory.getCurrentSession().delete(e);
+        AdminEvent event = sessionFactory.getCurrentSession().get(AdminEvent.class, id);
+        if (event != null) {
+            sessionFactory.getCurrentSession().delete(event);
         }
-        
-        
     }
-    
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -125,8 +100,4 @@ public class AdminDAOImpl implements AdminDAO {
     public void update(Admin admin) {
         entityManager.merge(admin);
     }
-
-	
-	
 }
-

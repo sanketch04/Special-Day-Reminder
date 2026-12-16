@@ -3,6 +3,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <meta charset="UTF-8">
     <title>ASmitra | Special Day Reminder</title>
 
@@ -31,6 +32,7 @@
     <h2>📅 Schedule Email</h2>
 
     <form action="${pageContext.request.contextPath}/email/schedule" method="post">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
         <div class="field">
             <label>Event Info</label>

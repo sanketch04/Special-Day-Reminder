@@ -5,6 +5,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <title>Verify OTP | ASmitra</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -36,6 +37,7 @@
         <p class="subtitle">Enter the 6-digit OTP sent to your email</p>
 
         <form action="verify-otp" method="post" onsubmit="return combineOtp()">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
             <input type="hidden" name="email" value="${email}">
             <input type="hidden" name="otp" id="otp">

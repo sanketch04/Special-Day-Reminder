@@ -3,6 +3,8 @@
 <h2>Add Reminder</h2>
 
 <form action="${pageContext.request.contextPath}/whatsapp/save" method="post">
+<input type="hidden" name="_csrf" value="${_csrf}" />
+
 
     <label>Event Name</label><br>
     <input type="text" name="eventName" required><br><br>

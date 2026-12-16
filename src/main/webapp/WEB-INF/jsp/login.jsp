@@ -3,6 +3,7 @@
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <title>Login | ASmitra</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -71,6 +72,7 @@
             </c:if>
 
             <form action="${pageContext.request.contextPath}/login" method="post">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
 
                 <div class="field">

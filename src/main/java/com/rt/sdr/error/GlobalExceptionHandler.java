@@ -58,7 +58,7 @@ public class GlobalExceptionHandler {
             Model model,
             HttpServletRequest request) {
 
-        model.addAttribute("error", ex.getMessage());
+        model.addAttribute("error", "Invalid request. Please check your details.");
         return resolvePage(request);
     }
 

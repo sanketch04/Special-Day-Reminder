@@ -6,6 +6,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <title>Dashboard | ASmitra</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -488,9 +489,10 @@ body {
         <hr>
 
         <!-- LOGOUT -->
-        <a href="${pageContext.request.contextPath}/logout" class="logout-link">
-            🚪 Logout
-        </a>
+        <form action="${pageContext.request.contextPath}/logout" method="post" class="d-inline">
+            <input type="hidden" name="_csrf" value="${_csrf}" />
+            <button type="submit" class="logout-link border-0 bg-transparent">🚪 Logout</button>
+        </form>
 
     </div>
 </div>

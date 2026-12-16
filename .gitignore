@@ -1,1 +1,28 @@
+# Maven / Java build output
 /target/
+*.class
+
+# Local environment and secret files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.local/
+
+# Runtime data and user uploads (keep existing tracked assets out of future commits)
+src/main/webapp/uploads/**
+
+# IDE / OS artifacts
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/

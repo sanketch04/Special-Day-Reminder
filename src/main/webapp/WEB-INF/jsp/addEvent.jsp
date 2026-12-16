@@ -3,6 +3,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <meta charset="UTF-8">
     <title>Add Event | ASmitra</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -408,6 +409,8 @@
         </div>
 
         <form action="save" method="post" id="eventForm" autocomplete="off">
+<input type="hidden" name="_csrf" value="${_csrf}" />
+
 
             <!-- Title -->
             <div class="field">

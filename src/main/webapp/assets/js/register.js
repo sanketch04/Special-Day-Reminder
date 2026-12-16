@@ -68,7 +68,10 @@ function sendOtp() {
 
     fetch(`${getAppContext()}/send-register-otp`, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-CSRF-Token": document.querySelector('meta[name="_csrf"]')?.content || ""
+        },
         body: `email=${encodeURIComponent(email)}`
     })
     .then(res => res.text())
@@ -127,7 +130,10 @@ function verifyOtp() {
 
     fetch(`${getAppContext()}/verify-register-otp`, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-CSRF-Token": document.querySelector('meta[name="_csrf"]')?.content || ""
+        },
         body: `email=${encodeURIComponent(email)}&otp=${encodeURIComponent(otp)}`
     })
     .then(res => res.text())

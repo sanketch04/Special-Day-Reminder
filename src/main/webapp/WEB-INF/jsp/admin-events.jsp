@@ -4,6 +4,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
 <meta charset="UTF-8">
 <title>Admin Events | ASmitra</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -33,6 +34,8 @@
     <p>Create a special day event for all users</p>
 
     <form action="${pageContext.request.contextPath}/admin/events/save" method="post">
+<input type="hidden" name="_csrf" value="${_csrf}" />
+
 
         <div class="mb-3">
             <label class="form-label">Event Title</label>

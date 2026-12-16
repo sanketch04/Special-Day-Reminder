@@ -1,11 +1,15 @@
 package com.sdr.controller;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Collections;
 import java.util.List;
 
 import javax.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.sdr.entity.DayPlanner;
 import com.sdr.entity.User;
@@ -26,73 +31,111 @@ public class DayPlannerController {
     @Autowired
     private DayPlannerService service;
 
-    // ✅ 1. OPEN DAY PLANNER (TODAY)
     @GetMapping
     public String todayPlanner(HttpSession session, Model model) {
+        User user = currentUser(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
 
-        User user = (User) session.getAttribute("loggedUser");
         LocalDate today = LocalDate.now();
-
-        model.addAttribute("plans",
-                service.getPlans(user.getId(), today));
+        model.addAttribute("plans", service.getPlans(user.getId(), today));
         model.addAttribute("planDate", today);
-
         return "day-planner";
     }
 
-    // ✅ 2. OPEN DAY PLANNER BY DATE
     @GetMapping("/{date}")
     public String viewPlanner(
             @PathVariable String date,
             HttpSession session,
-            Model model) {
+            Model model,
+            RedirectAttributes redirectAttributes) {
 
-        User user = (User) session.getAttribute("loggedUser");
-        LocalDate planDate = LocalDate.parse(date);
+        User user = currentUser(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
 
-        model.addAttribute("plans",
-                service.getPlans(user.getId(), planDate));
+        final LocalDate planDate;
+        try {
+            planDate = LocalDate.parse(date);
+        } catch (RuntimeException ex) {
+            redirectAttributes.addFlashAttribute("error", "Choose a valid planner date.");
+            return "redirect:/planner";
+        }
+
+        model.addAttribute("plans", service.getPlans(user.getId(), planDate));
         model.addAttribute("planDate", planDate);
-
         return "day-planner";
     }
 
-    // ✅ 3. ADD PLAN
     @PostMapping("/add")
     public String addPlan(
-            @ModelAttribute DayPlanner plan,
-            HttpSession session) {
+            @ModelAttribute DayPlanner submitted,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
-        User user = (User) session.getAttribute("loggedUser");
+        User user = currentUser(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
 
+        if (submitted == null
+                || submitted.getPlanDate() == null
+                || submitted.getStartTime() == null
+                || submitted.getEndTime() == null
+                || !submitted.getEndTime().isAfter(submitted.getStartTime())
+                || submitted.getTitle() == null
+                || submitted.getTitle().trim().isEmpty()
+                || submitted.getTitle().trim().length() > 120
+                || (submitted.getDescription() != null
+                    && submitted.getDescription().length() > 2000)) {
+            redirectAttributes.addFlashAttribute("error", "Enter valid plan details and times.");
+            return "redirect:/planner";
+        }
+
+        // Build a new entity from allowed form fields; ignore submitted IDs,
+        // user IDs, status and notification flags.
+        DayPlanner plan = new DayPlanner();
+        plan.setPlanDate(submitted.getPlanDate());
+        plan.setStartTime(submitted.getStartTime());
+        plan.setEndTime(submitted.getEndTime());
+        plan.setTitle(submitted.getTitle().trim());
+        plan.setDescription(submitted.getDescription());
         plan.setUser(user);
         plan.setStatus("UPCOMING");
+        plan.setNotifiedStart(false);
+        plan.setNotifiedEnd(false);
+        plan.setNotifiedUi(false);
+        plan.setUiNotified(false);
 
         service.addPlan(plan);
-
-        // redirect back to same date
         return "redirect:/planner/" + plan.getPlanDate() + "?saved=true";
     }
-    
-    @GetMapping("/notifications")
+
+    /**
+     * Polling updates the uiNotified flag, so this must be a CSRF-protected POST.
+     */
+    @PostMapping("/notifications")
     @ResponseBody
-    public List<DayPlanner> getNotifications(HttpSession session) {
+    public ResponseEntity<List<DayPlanner>> getNotifications(HttpSession session) {
+        User user = currentUser(session);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Collections.emptyList());
+        }
 
-        User user = (User) session.getAttribute("loggedUser");
-
-        List<DayPlanner> list =
-            service.getRecentlyUpdatedPlans(user.getId());
-
-        // 🔥 THIS IS THE CONNECTION YOU WERE ASKING ABOUT
-        list.forEach(p -> {
-            p.setUiNotified(true);   // mark as delivered
-            service.update(p);
+        List<DayPlanner> list = service.getRecentlyUpdatedPlans(user.getId());
+        list.forEach(plan -> {
+            plan.setUiNotified(true);
+            service.update(plan);
         });
 
-        return list;
+        return ResponseEntity.ok(list);
     }
 
-
-
-
+    private User currentUser(HttpSession session) {
+        Object value = session.getAttribute("loggedUser");
+        return value instanceof User ? (User) value : null;
+    }
 }

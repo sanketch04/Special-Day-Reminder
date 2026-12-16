@@ -50,18 +50,18 @@
                 </thead>
                 <tbody>
                 <c:forEach items="${events}" var="e">
-                    <tr>
-                        <td class="ps-4 fw-semibold">${e.title}</td>
-                        <td>${e.eventDate}</td>
+                    <tr data-event-id="${e.id}">
+                        <td class="ps-4 fw-semibold event-title"><c:out value="${e.title}"/></td>
+                        <td><c:out value="${e.eventDate}"/></td>
                         <td>
-                            <span class="badge badge-category">${e.category}</span>
+                            <span class="badge badge-category"><c:out value="${e.category}"/></span>
                         </td>
                         <td class="text-end pe-4">
                             <a href="edit/${e.id}" class="btn btn-light btn-icon me-1">
                                 <i class="bi bi-pencil"></i>
                             </a>
                             <button class="btn btn-danger btn-icon"
-                                    onclick="openDeleteModal(${e.id}, '${e.title}')">
+                                    onclick="openDeleteModal(${e.id})">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </td>
@@ -95,10 +95,11 @@
                     data-bs-dismiss="modal">
                 Cancel
             </button>
-            <a id="confirmDeleteBtn"
-               class="btn btn-danger-soft btn-pill">
-                Delete
-            </a>
+            <form id="confirmDeleteForm" method="post">
+                <button type="submit" class="btn btn-danger-soft btn-pill">
+                    Delete
+                </button>
+            </form>
         </div>
 
     </div>
@@ -145,9 +146,12 @@ $(function () {
 </c:if>
 
 <script>
-function openDeleteModal(id, title) {
-    $("#confirmDeleteBtn").attr("href", "delete/" + id);
-    $("#eventTitleText").text(title);
+function openDeleteModal(id) {
+    const row = document.querySelector('tr[data-event-id="' + id + '"]');
+    const title = row ? row.querySelector(".event-title").textContent : "";
+    document.getElementById("confirmDeleteForm").action =
+        "${pageContext.request.contextPath}/event/delete/" + id;
+    document.getElementById("eventTitleText").textContent = title;
 
     new bootstrap.Modal(
         document.getElementById("deleteModal")

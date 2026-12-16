@@ -2,9 +2,11 @@
     pageEncoding="UTF-8"%>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
 <meta charset="UTF-8">
 <title>Admin · Users | ASmitra</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -216,14 +218,14 @@ tbody tr:hover {
 <tbody>
 <c:forEach var="u" items="${users}">
 <tr class="user-row">
-    <td>${u.id}</td>
+    <td><c:out value="${u.id}"/></td>
     <td>
         <c:if test="${not empty u.profilePhoto}">
             <img class="user-img"
-                 src="${pageContext.request.contextPath}/uploads/profile/${u.profilePhoto}">
+                 src="${pageContext.request.contextPath}/uploads/profile/${fn:escapeXml(u.profilePhoto)}">
         </c:if>
     </td>
-    <td class="searchable">${u.email}</td>
+    <td class="searchable"><c:out value="${u.email}"/></td>
     <td>
         <c:choose>
             <c:when test="${u.emailVerified}">
@@ -234,12 +236,12 @@ tbody tr:hover {
             </c:otherwise>
         </c:choose>
     </td>
-    <td class="searchable">${u.name != null ? u.name : '-'}</td>
-    <td>${u.dob != null ? u.dob : '-'}</td>
-    <td class="searchable">${u.gender != null ? u.gender : '-'}</td>
-    <td class="searchable">${u.phone != null ? u.phone : '-'}</td>
-    <td class="searchable">${u.state != null ? u.state : '-'}</td>
-    <td>${u.createdAt}</td>
+    <td class="searchable"><c:out value="${u.name != null ? u.name : '-'}"/></td>
+    <td><c:out value="${u.dob != null ? u.dob : '-'}"/></td>
+    <td class="searchable"><c:out value="${u.gender != null ? u.gender : '-'}"/></td>
+    <td class="searchable"><c:out value="${u.phone != null ? u.phone : '-'}"/></td>
+    <td class="searchable"><c:out value="${u.state != null ? u.state : '-'}"/></td>
+    <td><c:out value="${u.createdAt}"/></td>
 </tr>
 </c:forEach>
 </tbody>

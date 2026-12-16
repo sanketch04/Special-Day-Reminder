@@ -7,21 +7,15 @@ import com.sdr.entity.AdminEvent;
 
 public interface AdminDAO {
     void save(Admin admin);
-    Admin findByEmailAndPassword(String email, String password);
+    Admin findByEmail(String email);
     List<AdminEvent> getAll();
     void save(AdminEvent event);
     void delete(int id);
     long countUsers();
-
     long countEvents();
-    
     Admin findById(int id);
-
     void update(Admin admin);
-
     long countSceduledEvent();
     long countAdminEvents();
-
     long countDayPlanned();
-    
 }

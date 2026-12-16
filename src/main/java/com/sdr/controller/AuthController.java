@@ -1,9 +1,13 @@
 package com.sdr.controller;
 
-import java.io.File;
+import java.io.IOException;
+import java.util.Locale;
+import java.time.LocalDateTime;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
+
+import javax.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -14,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.sdr.allUtils.PasswordUtil;
+import com.sdr.allUtils.ProfileImageUtil;
 import com.sdr.entity.User;
 import com.sdr.service.UserService;
 
@@ -34,25 +38,22 @@ public class AuthController {
         return "login";
     }
 
-
     @PostMapping("/login")
     public String loginUser(
             @RequestParam String email,
             @RequestParam String password,
+            HttpServletRequest request,
             HttpSession session,
             Model model) {
 
-        User user = userService.getUserByEmail(email);
+        User user = userService.login(email, password);
         if (user == null) {
-            model.addAttribute("error", "Account does not exist. Please register.");
+            // Use one response for unknown accounts and incorrect passwords.
+            model.addAttribute("error", "Invalid email or password.");
             return "login";
         }
 
-        if (!PasswordUtil.checkPassword(password, user.getPassword())) {
-            model.addAttribute("error", "Please Enter Valid password.");
-            return "login";
-        }
-
+        request.changeSessionId();
         session.setAttribute("loggedUser", user);
         return "redirect:/dashboard";
     }
@@ -64,15 +65,14 @@ public class AuthController {
 
     @PostMapping("/send-otp")
     public String sendForgotOtp(@RequestParam String email, Model model) {
-
-        boolean sent = userService.sendOtp(email); // existing user only
-
-        if (!sent) {
-            model.addAttribute("error", "Account not found");
-            return "forgot-password";
+        try {
+            userService.sendOtp(email);
+        } catch (RuntimeException ex) {
+            // Do not expose account existence or internal SMTP details.
         }
-
         model.addAttribute("email", email);
+        model.addAttribute("message",
+                "If an account exists for this email, a verification code has been sent.");
         return "verify-otp";
     }
 
@@ -81,44 +81,67 @@ public class AuthController {
             @RequestParam String email,
             @RequestParam String otp,
             @RequestParam String confirmOtp,
+            HttpServletRequest request,
+            HttpSession session,
             Model model) {
 
         if (!otp.equals(confirmOtp)) {
-            model.addAttribute("error", "OTP does not match");
+            model.addAttribute("error", "OTP does not match.");
             model.addAttribute("email", email);
             return "verify-otp";
         }
 
         try {
             userService.verifyOtp(email, otp);
+            request.changeSessionId();
+            session.setAttribute("RESET_VERIFIED_EMAIL", normalizeEmail(email));
+            session.setAttribute("RESET_VERIFIED_AT", LocalDateTime.now());
         } catch (IllegalArgumentException ex) {
             model.addAttribute("error", ex.getMessage());
             model.addAttribute("email", email);
             return "verify-otp";
         }
 
-        // 3️⃣ Success → go to reset password
         model.addAttribute("email", email);
         return "reset-password";
     }
-
-
 
     @PostMapping("/reset-password")
     public String resetPassword(
             @RequestParam String email,
             @RequestParam String newPassword,
             @RequestParam String confirmPassword,
+            HttpSession session,
             Model model) {
 
+        String verifiedEmail = (String) session.getAttribute("RESET_VERIFIED_EMAIL");
+        LocalDateTime verifiedAt = (LocalDateTime) session.getAttribute("RESET_VERIFIED_AT");
+        if (verifiedEmail == null || verifiedAt == null
+                || !verifiedAt.isAfter(LocalDateTime.now().minusMinutes(10))
+                || !verifiedEmail.equals(normalizeEmail(email))) {
+            session.removeAttribute("RESET_VERIFIED_EMAIL");
+            session.removeAttribute("RESET_VERIFIED_AT");
+            model.addAttribute("error", "Verify a valid OTP before resetting the password.");
+            model.addAttribute("email", email);
+            return "forgot-password";
+        }
+
         if (!newPassword.equals(confirmPassword)) {
-            model.addAttribute("error", "Passwords do not match");
+            model.addAttribute("error", "Passwords do not match.");
             model.addAttribute("email", email);
             return "reset-password";
         }
 
-        userService.resetPassword(email, newPassword);
-        return "redirect:/login";
+        try {
+            userService.resetPassword(email, newPassword);
+            session.removeAttribute("RESET_VERIFIED_EMAIL");
+            session.removeAttribute("RESET_VERIFIED_AT");
+            return "redirect:/login";
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("error", ex.getMessage());
+            model.addAttribute("email", email);
+            return "reset-password";
+        }
     }
 
     @GetMapping("/register")
@@ -128,60 +151,52 @@ public class AuthController {
 
     @PostMapping("/register")
     public String registerUser(
-            User user,
-            @RequestParam("profileImage") MultipartFile profileImage,
+            @Valid User user,
+            @RequestParam(value = "profileImage", required = false) MultipartFile profileImage,
             HttpServletRequest request,
             HttpSession session,
             Model model) {
 
         try {
-            // ✅ CHECK EMAIL VERIFIED FROM SESSION (NOT DB)
-            Boolean verified = (Boolean) session.getAttribute("EMAIL_VERIFIED");
+            String normalizedEmail = normalizeEmail(user.getEmail());
+            String verifiedEmail = (String) session.getAttribute("EMAIL_VERIFIED_EMAIL");
 
-            if (verified == null || !verified) {
-                model.addAttribute("error", "Please verify your email first");
+            if (verifiedEmail == null || !verifiedEmail.equals(normalizedEmail)) {
+                model.addAttribute("error", "Please verify this email address first.");
                 return "register";
             }
 
-            // ✅ CHECK IF EMAIL ALREADY REGISTERED (REAL USERS ONLY)
-            if (userService.getUserByEmail(user.getEmail()) != null) {
-                model.addAttribute("error", "Email already registered");
+            if (userService.getUserByEmail(normalizedEmail) != null) {
+                model.addAttribute("error", "Email already registered.");
                 return "register";
             }
 
-            // upload profile image
-            String uploadDir = request.getServletContext()
-                    .getRealPath("/uploads/profile/");
-            File dir = new File(uploadDir);
-            if (!dir.exists()) dir.mkdirs();
+            String fileName = ProfileImageUtil.saveImage(
+                    profileImage, request, "uploads/profile");
+            user.setProfilePhoto(fileName == null ? "default.png" : fileName);
 
-            if (!profileImage.isEmpty()) {
-                String fileName = System.currentTimeMillis() + "_"
-                        + profileImage.getOriginalFilename();
-                profileImage.transferTo(new File(uploadDir + File.separator + fileName));
-                user.setProfilePhoto(fileName);
-            } else {
-                user.setProfilePhoto("default.png");
-            }
+            // These values are controlled by the server, never by form binding.
+            user.setId(0);
+            user.setEmail(normalizedEmail);
+            user.setEmailVerified(true);
+            user.setEmailOtp(null);
+            user.setEmailOtpExpiry(null);
+            user.setResetOtp(null);
+            user.setOtpExpiry(null);
+            user.setResetOtpVerified(false);
 
-            // ✅ REGISTER USER (NOW ALL FIELDS ARE PRESENT)
             userService.registerUser(user);
 
-            // ✅ CLEANUP SESSION
-            session.removeAttribute("EMAIL_VERIFIED");
-            session.removeAttribute("REG_OTP");
-            session.removeAttribute("REG_EMAIL");
-
+            clearRegistrationVerification(session);
             return "redirect:/login";
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            model.addAttribute("error", "Registration failed");
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("error", ex.getMessage());
+            return "register";
+        } catch (Exception ex) {
+            model.addAttribute("error", "Registration failed. Please try again.");
             return "register";
         }
     }
-
-
 
     @GetMapping("/profile")
     public String profilePage(HttpSession session) {
@@ -195,51 +210,57 @@ public class AuthController {
     public String updateProfile(
             @RequestParam String phone,
             @RequestParam String state,
-            @RequestParam MultipartFile profileImage,
+            @RequestParam(value = "profileImage", required = false) MultipartFile profileImage,
             HttpSession session,
             HttpServletRequest request,
             Model model) {
 
         User user = (User) session.getAttribute("loggedUser");
-        if (user == null) return "redirect:/login";
+        if (user == null) {
+            return "redirect:/login";
+        }
 
         try {
+            if (phone == null || !phone.matches("^[6-9]\\d{9}$")) {
+                throw new IllegalArgumentException("Enter a valid 10-digit phone number.");
+            }
+            if (state == null || !state.trim().matches("^[A-Za-z ]{2,}$")) {
+                throw new IllegalArgumentException("Enter a valid state.");
+            }
+
             user.setPhone(phone);
-            user.setState(state);
+            user.setState(state.trim());
 
-            if (!profileImage.isEmpty()) {
-                String uploadDir = request.getServletContext()
-                        .getRealPath("/uploads/profile/");
-                new File(uploadDir).mkdirs();
-
-                String fileName = System.currentTimeMillis() + "_"
-                        + profileImage.getOriginalFilename();
-                profileImage.transferTo(new File(uploadDir + fileName));
+            String fileName = ProfileImageUtil.saveImage(
+                    profileImage, request, "uploads/profile");
+            if (fileName != null) {
                 user.setProfilePhoto(fileName);
             }
 
             userService.updateUser(user);
             session.setAttribute("loggedUser", user);
-
-            model.addAttribute("success", "Profile updated");
+            model.addAttribute("success", "Profile updated.");
             return "profile";
-
-        } catch (Exception e) {
-            model.addAttribute("error", "Update failed");
+        } catch (Exception ex) {
+            model.addAttribute("error", ex instanceof IllegalArgumentException
+                    ? ex.getMessage() : "Profile update failed.");
             return "profile";
         }
     }
-    
+
     @PostMapping("/send-register-otp")
     @ResponseBody
     public String sendRegisterOtp(
             @RequestParam String email,
             HttpSession session) {
 
-        boolean sent = userService.sendEmailVerificationOtp(email, session);
-        return sent ? "OTP_SENT" : "EMAIL_EXISTS";
+        try {
+            boolean sent = userService.sendEmailVerificationOtp(email, session);
+            return sent ? "OTP_SENT" : "ALREADY_REGISTERED";
+        } catch (RuntimeException ex) {
+            return "OTP_SEND_FAILED";
+        }
     }
-
 
     @PostMapping("/verify-register-otp")
     @ResponseBody
@@ -251,18 +272,35 @@ public class AuthController {
         try {
             userService.verifyEmailOtp(email, otp, session);
             return "VERIFIED";
-        } catch (Exception e) {
-            return e.getMessage();
+        } catch (IllegalArgumentException ex) {
+            return ex.getMessage();
         }
     }
+
     @GetMapping("/reminder-file")
-    public String reminder() {
+    public String reminder(HttpSession session) {
+        if (!(session.getAttribute("loggedUser") instanceof User)) {
+            return "redirect:/login";
+        }
         return "reminder";
     }
-    
-    @GetMapping("/logout")
+
+    @PostMapping("/logout")
     public String logout(HttpSession session) {
         session.invalidate();
         return "redirect:/login";
+    }
+
+    private static String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static void clearRegistrationVerification(HttpSession session) {
+        session.removeAttribute("EMAIL_VERIFIED");
+        session.removeAttribute("EMAIL_VERIFIED_EMAIL");
+        session.removeAttribute("REG_EMAIL");
+        session.removeAttribute("REG_OTP");
+        session.removeAttribute("REG_OTP_EXPIRY");
+        session.removeAttribute("REG_OTP_ATTEMPTS");
     }
 }

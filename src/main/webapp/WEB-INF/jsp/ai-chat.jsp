@@ -4,6 +4,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta name="_csrf" content="${_csrf}" />
 <title>ASmitra - AI Assistant</title>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -642,47 +643,27 @@ function sendMessage(text = null) {
 
     $.post(
         "${pageContext.request.contextPath}/OpenAI/chat/send",
-        { message: message },
+        {
+            message: message,
+            _csrf: $('meta[name="_csrf"]').attr('content')
+        },
         function (data) {
 
             loading.remove();
 
-            let formatted = $("<textarea/>").html(data).text();
+            const messageText = typeof data === "string"
+                ? data
+                : "AI service returned an invalid response.";
 
-            /* ---------- STRUCTURE EMAIL / TEXT ---------- */
-
-            // Normalize line breaks
-            formatted = formatted.replace(/\r\n|\r|\n/g, "\n");
-
-            // Format Subject line
-            formatted = formatted.replace(
-                /Subject\s*:\s*(.*)/i,
-                "<strong>Subject:</strong> $1<br><br>"
-            );
-
-            // Add line break after greeting
-            formatted = formatted.replace(
-                /(Dear\s+[A-Za-z]+)/i,
-                "$1,<br><br>"
-            );
-
-            // Convert new lines to HTML
-            formatted = formatted.replace(/\n/g, "<br>");
-
-            // Clean extra breaks
-            formatted = formatted.replace(/(<br>\s*){3,}/gi, "<br><br>");
-
-            /* AI MESSAGE */
-            let aiSpan = $("<span></span>");
-            let aiDiv = $("<div class='ai'></div>").append(aiSpan);
+            // Provider output is untrusted. Render it only as text, never as HTML.
+            let aiSpan = $("<span></span>").text(messageText).css("white-space", "pre-wrap");
+            let aiDiv = $("<div></div>").addClass("ai").append(aiSpan);
             $(".messages").append(aiDiv);
 
-            /* TYPE EFFECT */
-            aiSpan.html(formatted);
-			speakJarvis(formatted.replace(/<[^>]+>/g, ""));
+            speakJarvis(messageText);
 
-            /* 🔥 ONE-CLICK ACTIONS */
-            let actions = generateActions(formatted);
+            // Build suggested actions from plain text, not executable markup.
+            let actions = generateActions(messageText);
 
             if (actions.length > 0) {
                 let actionBar = $("<div class='ai-actions'></div>");

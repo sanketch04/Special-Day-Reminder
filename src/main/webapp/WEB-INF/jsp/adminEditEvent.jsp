@@ -4,6 +4,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
 <meta charset="UTF-8">
 <title>Edit Admin Event</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -120,6 +121,7 @@ body {
 <form id="editForm"
       action="${pageContext.request.contextPath}/admin/eventsUpdate"
       method="post">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
 <input type="hidden" name="id" value="${event.id}">
 

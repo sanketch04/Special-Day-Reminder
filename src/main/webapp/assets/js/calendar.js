@@ -238,7 +238,8 @@ function saveEvent() {
         method: "POST",
         credentials: "same-origin",
         headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-CSRF-Token": document.querySelector('meta[name="_csrf"]')?.content || ""
         },
         body: params.toString()
     })

@@ -9,6 +9,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
 <meta charset="UTF-8">
 <title>Admin Dashboard | ASmitra</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -243,7 +244,10 @@
     <div class="utility-card danger">
         <h5>Session</h5>
         <p>Logged in as <b>${admin}</b></p>
-        <a href="<%= ctx %>/admin/logout" class="btn-admin danger">Logout</a>
+        <form action="<%= ctx %>/admin/logout" method="post" class="d-inline">
+<input type="hidden" name="_csrf" value="${_csrf}" />
+<button type="submit" class="btn-admin danger">Logout</button>
+</form>
     </div>
 
 </section>
