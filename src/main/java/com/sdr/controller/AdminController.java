@@ -1,7 +1,8 @@
 package com.sdr.controller;
-import java.io.File;
-import java.io.IOException;
+
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
@@ -16,22 +17,27 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.sdr.allUtils.ProfileImageUtil;
 import com.sdr.entity.Admin;
 import com.sdr.entity.DayPlanner;
 import com.sdr.entity.User;
 import com.sdr.service.AdminService;
 import com.sdr.service.DayPlannerService;
 import com.sdr.service.UserService;
+
 @Controller
 @RequestMapping("/admin")
 public class AdminController {
 
+    private static final List<String> ALLOWED_MONTHS = Arrays.asList(
+            "january", "feb", "march", "april", "may", "june",
+            "july", "august", "sept", "october", "november", "december");
+
     @Autowired
     private AdminService adminService;
-    
+
     @Autowired
     private DayPlannerService dayPlanner;
-    
 
     @Autowired
     private UserService userService;
@@ -40,113 +46,91 @@ public class AdminController {
     public String loginPage() {
         return "admin-login";
     }
-    
+
     @PostMapping("/login")
     public String adminLogin(
             @RequestParam String email,
             @RequestParam String password,
+            HttpServletRequest request,
             HttpSession session,
             Model model) {
 
         Admin admin = adminService.login(email, password);
-
         if (admin == null) {
-            model.addAttribute("error", "Invalid credentials");
+            model.addAttribute("error", "Invalid email or password.");
             return "admin-login";
         }
 
+        request.changeSessionId();
         session.setAttribute("loggedAdmin", admin);
-
         return "redirect:/admin/dashboard";
     }
 
     @GetMapping("/dashboard")
-    public String dashboard(HttpSession session,Model model) {
-        if (session.getAttribute("loggedAdmin") == null) {
+    public String dashboard(HttpSession session, Model model) {
+        if (!isAdminLoggedIn(session)) {
             return "redirect:/admin/login";
         }
-        long tUsers=adminService.countUsers();
-        model.addAttribute("tUser",tUsers);
-        long tEvents=adminService.countEvents();
-        model.addAttribute("tEvents",tEvents);
-        
-        long tEmail=adminService.countScheduledEmail();
-        model.addAttribute("tEmail",tEmail);
-        
-        long tAevents=adminService.countAdminEvents();
-        model.addAttribute("tAevents",tAevents);
-        
-        long tDayPlanned=adminService.countDayPlanner();
-        model.addAttribute("tDayPlanned",tDayPlanned);
-        
+
+        model.addAttribute("tUser", adminService.countUsers());
+        model.addAttribute("tEvents", adminService.countEvents());
+        model.addAttribute("tEmail", adminService.countScheduledEmail());
+        model.addAttribute("tAevents", adminService.countAdminEvents());
+        model.addAttribute("tDayPlanned", adminService.countDayPlanner());
         return "admin-dashboard";
     }
 
     @GetMapping("/eventsAdmin")
-    public String adminEvents(Model model, HttpSession session) {
-        if (session.getAttribute("loggedAdmin") == null) {
+    public String adminEvents(HttpSession session) {
+        if (!isAdminLoggedIn(session)) {
             return "redirect:/admin/login";
         }
-
         return "admin-events";
     }
-    
+
     @GetMapping("/eventsAdminList")
     public String adminEventsList(Model model, HttpSession session) {
-        if (session.getAttribute("loggedAdmin") == null) {
+        if (!isAdminLoggedIn(session)) {
             return "redirect:/admin/login";
         }
-
         model.addAttribute("events", adminService.getAll());
         return "admin-event-list";
     }
-    
-    
-    
-    @GetMapping("/analytics")
-    public String analyticsPage(Model model) {
-    	long tUsers=adminService.countUsers();
-        model.addAttribute("tUser",tUsers);
-        long tEvents=adminService.countEvents();
-        model.addAttribute("tEvents",tEvents);
-        
-        long tEmail=adminService.countScheduledEmail();
-        model.addAttribute("tEmail",tEmail);
-        
-        long tAevents=adminService.countAdminEvents();
-        model.addAttribute("tAevents",tAevents);
-        
-        long tDayPlanned=adminService.countDayPlanner();
-        model.addAttribute("tDayPlanned",tDayPlanned);
-        
-        return "admin-analytics";
-    }
 
-    
-    @GetMapping("/dayPlanned")
-    public String dayPlanned(Model model, HttpSession session) {
-        if (session.getAttribute("loggedAdmin") == null) {
+    @GetMapping("/analytics")
+    public String analyticsPage(HttpSession session, Model model) {
+        if (!isAdminLoggedIn(session)) {
             return "redirect:/admin/login";
         }
 
-        List<DayPlanner> dayPlan=dayPlanner.getDayPlanned();
-        model.addAttribute("dayPlan",dayPlan);
-        
+        model.addAttribute("tUser", adminService.countUsers());
+        model.addAttribute("tEvents", adminService.countEvents());
+        model.addAttribute("tEmail", adminService.countScheduledEmail());
+        model.addAttribute("tAevents", adminService.countAdminEvents());
+        model.addAttribute("tDayPlanned", adminService.countDayPlanner());
+        return "admin-analytics";
+    }
+
+    @GetMapping("/dayPlanned")
+    public String dayPlanned(Model model, HttpSession session) {
+        if (!isAdminLoggedIn(session)) {
+            return "redirect:/admin/login";
+        }
+        List<DayPlanner> dayPlan = dayPlanner.getDayPlanned();
+        model.addAttribute("dayPlan", dayPlan);
         return "dayPlanned";
     }
 
     @GetMapping("/profile")
     public String profile(HttpSession session, Model model) {
         Admin admin = (Admin) session.getAttribute("loggedAdmin");
-
         if (admin == null) {
             return "redirect:/admin/login";
         }
-
-        model.addAttribute("ADMIN_LOGGED_IN", admin); 
+        model.addAttribute("ADMIN_LOGGED_IN", admin);
         return "admin-profile";
     }
-    
+
     @PostMapping("/profile/update")
     public String updateProfile(
             @RequestParam("name") String name,
@@ -161,89 +145,82 @@ public class AdminController {
         }
 
         try {
-            admin.setName(name);
+            if (name == null || name.trim().length() < 2 || name.trim().length() > 60) {
+                throw new IllegalArgumentException("Name must contain 2 to 60 characters.");
+            }
+            admin.setName(name.trim());
 
-            if (photo != null && !photo.isEmpty()) {
-
-                String uploadDir = request.getServletContext()
-                        .getRealPath("/uploads/admin/");
-                File dir = new File(uploadDir);
-                if (!dir.exists()) dir.mkdirs();
-
-                String fileName = System.currentTimeMillis() + "_"
-                        + photo.getOriginalFilename();
-
-                File dest = new File(dir, fileName);
-                photo.transferTo(dest);
-
+            String fileName = ProfileImageUtil.saveImage(photo, request, "uploads/admin");
+            if (fileName != null) {
                 admin.setProfilePhoto(fileName);
             }
 
             adminService.update(admin);
             session.setAttribute("loggedAdmin", admin);
-
-            redirectAttributes.addFlashAttribute(
-                    "success", "Profile updated successfully");
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            redirectAttributes.addFlashAttribute(
-                    "error", "Profile update failed");
+            redirectAttributes.addFlashAttribute("success", "Profile updated successfully.");
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("error",
+                    ex instanceof IllegalArgumentException ? ex.getMessage() : "Profile update failed.");
         }
 
         return "redirect:/admin/profile";
     }
 
-
-
-
     @GetMapping("/users")
     public String viewUsers(HttpSession session, Model model) {
-
-        Admin admin = (Admin) session.getAttribute("loggedAdmin");
-
-        if (admin == null) {
+        if (!isAdminLoggedIn(session)) {
             return "redirect:/admin/login";
         }
-
         List<User> users = userService.getAllUsers();
         model.addAttribute("users", users);
-        System.out.println(users);
-        
         return "admin-users";
     }
-    
-    //upload
+
     @GetMapping("/upload-festival")
     public String festivLadminAdd(HttpSession session) {
-        if (session.getAttribute("loggedAdmin") == null) {
+        if (!isAdminLoggedIn(session)) {
             return "redirect:/admin/login";
         }
         return "admin-festival-upload";
     }
-    
+
     @PostMapping("/festival/upload")
-	public String uploadFestivalImages(
-	        @RequestParam String month,
-	        @RequestParam MultipartFile[] images,
-	        HttpServletRequest request) throws IOException {
+    public String uploadFestivalImages(
+            @RequestParam String month,
+            @RequestParam MultipartFile[] images,
+            HttpServletRequest request,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
-	    String path = request.getServletContext()
-	        .getRealPath("/assets/festivals/" + month);
+        if (!isAdminLoggedIn(session)) {
+            return "redirect:/admin/login";
+        }
 
-	    File dir = new File(path);
-	    if (!dir.exists()) dir.mkdirs();
+        String normalizedMonth = month == null ? "" : month.trim().toLowerCase(Locale.ROOT);
+        if (!ALLOWED_MONTHS.contains(normalizedMonth) || images == null || images.length == 0) {
+            redirectAttributes.addFlashAttribute("error", "Select a valid month and at least one image.");
+            return "redirect:/admin/upload-festival";
+        }
 
-	    for (MultipartFile img : images) {
-	        img.transferTo(new File(dir, img.getOriginalFilename()));
-	    }
+        try {
+            for (MultipartFile image : images) {
+                ProfileImageUtil.saveImage(image, request, "assets/festivals/" + normalizedMonth);
+            }
+            redirectAttributes.addFlashAttribute("success", "Festival images uploaded.");
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("error",
+                    ex instanceof IllegalArgumentException ? ex.getMessage() : "Image upload failed.");
+        }
+        return "redirect:/admin/upload-festival";
+    }
 
-	    return "admin-dashboard";
-	}
-
-    @GetMapping("/logout")
+    @PostMapping("/logout")
     public String logout(HttpSession session) {
         session.invalidate();
         return "redirect:/admin/login";
+    }
+
+    private boolean isAdminLoggedIn(HttpSession session) {
+        return session.getAttribute("loggedAdmin") instanceof Admin;
     }
 }

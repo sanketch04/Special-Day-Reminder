@@ -4,6 +4,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
 <meta charset="UTF-8">
 <title>Festival Upload | ASmitra Admin</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -31,6 +32,8 @@
 
     <form action="${pageContext.request.contextPath}/admin/festival/upload"
           method="post" enctype="multipart/form-data">
+<input type="hidden" name="_csrf" value="${_csrf}" />
+
 
         <!-- MONTH -->
         <div class="mb-4">
@@ -42,7 +45,7 @@
                 <option value="april">April</option>
                 <option value="may">May</option>
                 <option value="june">June</option>
-                <option value="julay">July</option>
+                <option value="july">July</option>
                 <option value="august">August</option>
                 <option value="sept">September</option>
                 <option value="october">October</option>

@@ -4,6 +4,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <meta charset="UTF-8">
     <title>Reset Password | ASmitra</title>
 
@@ -155,6 +156,7 @@
     </div>
 
     <form action="reset-password" method="post" id="resetForm">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
         <input type="hidden" name="email" value="${email}" />
 

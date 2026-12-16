@@ -3,6 +3,7 @@
 
 <html>
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <title>Day Planner</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 
@@ -47,6 +48,7 @@
     <form method="post"
       action="${pageContext.request.contextPath}/planner/add"
       class="mb-4">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
 
 
@@ -86,7 +88,7 @@
 
         <c:forEach items="${plans}" var="p">
             <tr data-id="${p.id}" data-status="${p.status}">
-                <td>${p.title}</td>
+                <td><c:out value="${p.title}"/></td>
                 <td>${p.startTime}</td>
                 <td>${p.endTime}</td>
                 <td class="status">${p.status}</td>
@@ -121,8 +123,16 @@ document.querySelector("form").addEventListener("submit", function(e) {
 // 🔁 POLL ONLY FOR NEW EVENTS
 setInterval(() => {
 
-    fetch("${pageContext.request.contextPath}/planner/notifications")
-        .then(res => res.json())
+    fetch("${pageContext.request.contextPath}/planner/notifications", {
+        method: "POST",
+        headers: {
+            "X-CSRF-Token": document.querySelector('meta[name="_csrf"]')?.content || ""
+        }
+    })
+        .then(res => {
+            if (!res.ok) throw new Error("Notification polling failed");
+            return res.json();
+        })
         .then(data => {
 
             data.forEach(p => {

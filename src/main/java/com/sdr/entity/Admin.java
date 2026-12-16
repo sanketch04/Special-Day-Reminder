@@ -2,6 +2,8 @@ package com.sdr.entity;
 
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
@@ -23,6 +25,7 @@ public class Admin {
 	    @Column(unique = true, nullable = false)
 	    private String email;
 
+	    @JsonIgnore
 	    @Column(nullable = false)
 	    private String password;
 

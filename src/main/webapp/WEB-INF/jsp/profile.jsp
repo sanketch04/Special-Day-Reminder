@@ -2,9 +2,11 @@
     pageEncoding="UTF-8"%>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <title>User Profile | ASmitra</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -27,18 +29,18 @@
             <h2>User Profile</h2>
 
             <c:if test="${not empty success}">
-                <div class="profile-msg success">${success}</div>
+                <div class="profile-msg success"><c:out value="${success}"/></div>
             </c:if>
 
             <c:if test="${not empty error}">
-                <div class="profile-msg error">${error}</div>
+                <div class="profile-msg error"><c:out value="${error}"/></div>
             </c:if>
 
             <!-- PROFILE IMAGE -->
             <div class="profile-image-wrapper">
                 <div class="avatar-mask" id="avatarMask">
                     <img id="avatarPreview"
-                         src="${pageContext.request.contextPath}/uploads/profile/${loggedUser.profilePhoto}"
+                         src="${pageContext.request.contextPath}/uploads/profile/${fn:escapeXml(loggedUser.profilePhoto)}"
                          alt="Profile Photo">
                 </div>
             </div>
@@ -60,22 +62,23 @@
                   action="update-profile"
                   method="post"
                   enctype="multipart/form-data">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
                 <label>Email</label>
                 <input type="email"
-                       value="${loggedUser.email}"
+                       value="${fn:escapeXml(loggedUser.email)}"
                        readonly>
 
                 <label>Phone</label>
                 <input type="text"
                        name="phone"
-                       value="${loggedUser.phone}"
+                       value="${fn:escapeXml(loggedUser.phone)}"
                        required>
 
                 <label>State</label>
                 <input type="text"
                        name="state"
-                       value="${loggedUser.state}"
+                       value="${fn:escapeXml(loggedUser.state)}"
                        required>
 
                 <label>Change Profile Photo</label>
@@ -96,7 +99,7 @@
 
         <div class="side-card">
             <h5>Account Information</h5>
-            <p><strong>Email:</strong> ${loggedUser.email}</p>
+            <p><strong>Email:</strong> <c:out value="${loggedUser.email}"/></p>
             <p>
                 <strong>Status:</strong>
                 <span class="badge bg-success">Active</span>
@@ -113,8 +116,10 @@
             <h5>Quick Actions</h5>
             <a href="${pageContext.request.contextPath}/dashboard"
                class="side-link">Go to Dashboard</a>
-            <a href="${pageContext.request.contextPath}/logout"
-               class="side-link danger">Logout</a>
+            <form action="${pageContext.request.contextPath}/logout" method="post">
+                <input type="hidden" name="_csrf" value="${_csrf}" />
+                <button type="submit" class="side-link danger border-0 bg-transparent">Logout</button>
+            </form>
         </div>
 
         <div class="side-card help">

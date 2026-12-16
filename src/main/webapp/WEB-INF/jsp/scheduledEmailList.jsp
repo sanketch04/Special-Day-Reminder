@@ -4,6 +4,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <meta charset="UTF-8">
     <title>Scheduled Emails</title>
 
@@ -48,11 +49,11 @@
 
                     <tbody>
                     <c:forEach items="${emails}" var="e">
-                        <tr>
-                            <td>${e.eventInfo}</td>
-                            <td>${e.receiverEmail}</td>
-                            <td>${e.sendDate}</td>
-                            <td>${e.sendTime}</td>
+                        <tr data-email-id="${e.id}">
+                            <td class="event-info"><c:out value="${e.eventInfo}"/></td>
+                            <td><c:out value="${e.receiverEmail}"/></td>
+                            <td><c:out value="${e.sendDate}"/></td>
+                            <td><c:out value="${e.sendTime}"/></td>
                             <td>
                                 <c:choose>
                                     <c:when test="${e.sent}">
@@ -84,7 +85,7 @@
                                 <!-- DELETE (ALWAYS ENABLED) -->
                                 <button type="button"
                                         class="btn btn-delete btn-sm"
-                                        onclick="openDeleteModal(${e.id}, '${e.eventInfo}')">
+                                        onclick="openDeleteModal(${e.id})">
                                     Delete
                                 </button>
                             </td>
@@ -130,9 +131,10 @@
                 <button class="btn btn-secondary" data-bs-dismiss="modal">
                     Cancel
                 </button>
-                <a id="confirmDeleteBtn" class="btn btn-danger">
-                    Yes, Delete
-                </a>
+                <form id="confirmDeleteForm" method="post">
+<input type="hidden" name="_csrf" value="${_csrf}" />
+                    <button type="submit" class="btn btn-danger">Yes, Delete</button>
+                </form>
             </div>
 
         </div>
@@ -147,11 +149,13 @@ const deleteModal = new bootstrap.Modal(
     document.getElementById("deleteModal")
 );
 
-function openDeleteModal(id, eventInfo) {
-    document.getElementById("confirmDeleteBtn").href =
+function openDeleteModal(id) {
+    const row = document.querySelector('tr[data-email-id="' + id + '"]');
+    const eventInfo = row ? row.querySelector(".event-info").textContent : "";
+    document.getElementById("confirmDeleteForm").action =
         "${pageContext.request.contextPath}/email/delete/" + id;
 
-    document.getElementById("deleteEventText").innerText = eventInfo;
+    document.getElementById("deleteEventText").textContent = eventInfo;
 
     deleteModal.show();
 }

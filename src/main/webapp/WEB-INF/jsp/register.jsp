@@ -4,6 +4,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <title>User Registration | ASmitra</title>
 
     <!-- Custom CSS -->
@@ -31,6 +32,7 @@
               action="${pageContext.request.contextPath}/register"
               method="post"
               enctype="multipart/form-data">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
             <!-- ✅ STEP 1: EMAIL + OTP ONLY -->
             <div id="otpBox" class="fade-step show-step">

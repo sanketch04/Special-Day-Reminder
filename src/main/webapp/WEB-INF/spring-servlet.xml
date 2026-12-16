@@ -44,9 +44,7 @@
 
     <!-- File Upload -->
     <bean id="multipartResolver"
-          class="org.springframework.web.multipart.commons.CommonsMultipartResolver">
-        <property name="maxUploadSize" value="5242880"/>
-    </bean>
+          class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>
     
     <bean id="transactionManager"
       class="org.springframework.orm.hibernate5.HibernateTransactionManager">

@@ -7,6 +7,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
 <meta charset="UTF-8">
 <title>Analytics | ASmitra Admin</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -1,8 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <title>ASmitra | Special Day Reminder</title>
 
     <!-- Bootstrap -->
@@ -38,6 +40,7 @@
         <div class="divider"></div>
 
         <form action="${pageContext.request.contextPath}/email/update" method="post">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
             <input type="hidden" name="id" value="${email.id}" />
 
@@ -47,7 +50,7 @@
                 <input type="text"
                        class="form-control"
                        name="eventInfo"
-                       value="${email.eventInfo}"
+                       value="${fn:escapeXml(email.eventInfo)}"
                        required>
                 <div class="hint">Example: Birthday reminder for John</div>
             </div>
@@ -58,7 +61,7 @@
                 <input type="email"
                        class="form-control"
                        name="receiverEmail"
-                       value="${email.receiverEmail}"
+                       value="${fn:escapeXml(email.receiverEmail)}"
                        required>
             </div>
 
@@ -69,7 +72,7 @@
                           name="message"
                           id="message"
                           rows="4"
-                          required>${email.message}</textarea>
+                          required><c:out value="${email.message}"/></textarea>
                 <div class="d-flex justify-content-between mt-1">
                     <div class="hint">This message will be sent automatically</div>
                     <div class="char-count"><span id="charCount">0</span> chars</div>
@@ -83,7 +86,7 @@
                     <input type="date"
                            class="form-control"
                            name="sendDate"
-                           value="${email.sendDate}"
+                           value="${fn:escapeXml(email.sendDate)}"
                            required>
                 </div>
 
@@ -92,7 +95,7 @@
                     <input type="time"
                            class="form-control"
                            name="sendTime"
-                           value="${email.sendTime}"
+                           value="${fn:escapeXml(email.sendTime)}"
                            required>
                 </div>
             </div>

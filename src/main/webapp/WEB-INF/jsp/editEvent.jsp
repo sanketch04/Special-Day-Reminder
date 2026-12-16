@@ -3,6 +3,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <meta charset="UTF-8">
     <title>Edit Event</title>
 
@@ -24,17 +25,18 @@
     <h2>✏️ Edit Event</h2>
 
     <form action="../save" method="post">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
         <input type="hidden" name="id" value="${event.id}">
 
         <div class="field">
             <label>Title</label>
-            <input type="text" name="title" value="${event.title}" required>
+            <input type="text" name="title" value="${fn:escapeXml(event.title)}" required>
         </div>
 
         <div class="field">
             <label>Date</label>
-            <input type="date" name="eventDate" value="${event.eventDate}" required>
+            <input type="date" name="eventDate" value="${fn:escapeXml(event.eventDate)}" required>
         </div>
 
         <div class="field">
@@ -63,12 +65,12 @@
 
         <div class="field">
             <label>Description</label>
-            <textarea name="description" rows="4">${event.description}</textarea>
+            <textarea name="description" rows="4"><c:out value="${event.description}"/></textarea>
         </div>
 
         <div class="field">
             <label>Reminder Days Before</label>
-            <input type="number" name="reminderDaysBefore" value="${event.reminderDaysBefore}">
+            <input type="number" name="reminderDaysBefore" value="${fn:escapeXml(event.reminderDaysBefore)}">
         </div>
 
         <div class="row g-3 mt-3">

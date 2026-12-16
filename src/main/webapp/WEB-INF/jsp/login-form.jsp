@@ -3,6 +3,7 @@
 <form action="${pageContext.request.contextPath}/login"
       method="post"
       onsubmit="return handleSubmit()">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
     <div class="field">
         <input type="email" id="email" name="email" required>

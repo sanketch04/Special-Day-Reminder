@@ -19,7 +19,10 @@ public class DashboardController {
     private EventService eventService;
     
     @GetMapping("/calendar")
-    public String calendar() {
+    public String calendar(HttpSession session) {
+        if (!(session.getAttribute("loggedUser") instanceof User)) {
+            return "redirect:/login";
+        }
         return "calendar";
     }
 

@@ -5,6 +5,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
 <meta charset="UTF-8">
 <title>Admin · Events</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -217,7 +218,7 @@ tbody td{
         <tbody>
         <c:forEach items="${events}" var="e">
             <tr class="event-row">
-                <td class="searchable">${e.title}</td>
+                <td class="searchable"><c:out value="${e.title}"/></td>
                 <td>${e.eventDay}-${e.eventMonth}</td>
                 <td>
                     <a href="${pageContext.request.contextPath}/admin/events/edit/${e.id}"
@@ -289,13 +290,17 @@ $(".delete-btn").on("click",function(e){
 });
 
 $("#confirmDelete").on("click",function(){
-    fetch("${pageContext.request.contextPath}/admin/events/delete/"+deleteId)
-    .then(()=>{
+    fetch("${pageContext.request.contextPath}/admin/events/delete/"+deleteId, {
+        method: "POST",
+        headers: { "X-CSRF-Token": document.querySelector('meta[name="_csrf"]')?.content || "" }
+    })
+    .then(response => { if (!response.ok) throw new Error("Delete failed");
         deleteRow.addClass("removing");
         setTimeout(()=>deleteRow.remove(),400);
         bootstrap.Modal.getInstance(deleteModal).hide();
         new bootstrap.Modal("#successModal").show();
-    });
+    })
+    .catch(() => alert("Unable to delete event. Please refresh and try again."));
 });
 </script>
 

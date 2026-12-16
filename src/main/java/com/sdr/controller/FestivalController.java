@@ -14,63 +14,73 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sdr.DTO.FestivalCardDTO;
+
 @RestController
 @RequestMapping("/api/festivals")
 public class FestivalController {
-	@GetMapping
-	public List<FestivalCardDTO> getFestivalImages(
-	        @RequestParam int month,
-	        HttpServletRequest request) {
 
-	    String[] months = {
-	        "january","feb","march","april","may","june",
-	        "july","august","sept","october","november","december"
-	    };
+    private static final String[] MONTH_FOLDERS = {
+        "january", "feb", "march", "april", "may", "june",
+        "july", "august", "sept", "october", "november", "december"
+    };
 
-	    String folder = months[month];
-	    String realPath = request.getServletContext()
-	            .getRealPath("/assets/festivals/" + folder);
+    @GetMapping
+    public List<FestivalCardDTO> getFestivalImages(
+            @RequestParam int month,
+            HttpServletRequest request) {
 
-	    File dir = new File(realPath);
-	    List<FestivalCardDTO> result = new ArrayList<>();
+        // The calendar sends month indexes 0..11. Reject invalid input before
+        // using it to select a filesystem directory.
+        if (month < 0 || month >= MONTH_FOLDERS.length) {
+            return Collections.emptyList();
+        }
 
-	    if (dir.exists()) {
-	        File[] files = dir.listFiles((d, name) ->
-	                name.endsWith(".jpg") || name.endsWith(".png"));
+        String folder = MONTH_FOLDERS[month];
+        String realPath = request.getServletContext()
+                .getRealPath("/assets/festivals/" + folder);
 
-	        if (files != null) {
-	            List<File> list = Arrays.asList(files);
-	            Collections.shuffle(list);
+        List<FestivalCardDTO> result = new ArrayList<>();
+        if (realPath != null) {
+            File directory = new File(realPath);
+            if (directory.isDirectory()) {
+                File[] files = directory.listFiles((dir, name) -> {
+                    String lower = name.toLowerCase(java.util.Locale.ROOT);
+                    return lower.endsWith(".jpg") || lower.endsWith(".png");
+                });
 
-	            for (int i = 0; i < Math.min(3, list.size()); i++) {
-	                String fileName = list.get(i).getName();
+                if (files != null) {
+                    List<File> imageFiles = new ArrayList<>();
+                    for (File file : files) {
+                        if (file.isFile()) {
+                            imageFiles.add(file);
+                        }
+                    }
+                    Collections.shuffle(imageFiles);
 
-	                String title = fileName
-	                        .replace(".jpg","")
-	                        .replace(".png","")
-	                        .replace("_"," ")
-	                        .toUpperCase();
+                    for (int i = 0; i < Math.min(3, imageFiles.size()); i++) {
+                        String fileName = imageFiles.get(i).getName();
+                        String title = fileName
+                                .replaceAll("(?i)\\.(jpg|png)$", "")
+                                .replace("_", " ")
+                                .toUpperCase(java.util.Locale.ROOT);
 
-	                result.add(new FestivalCardDTO(
-	                    request.getContextPath()
-	                    + "/assets/festivals/" + folder + "/" + fileName,
-	                    title
-	                ));
-	            }
-	        }
-	    }
+                        result.add(new FestivalCardDTO(
+                                request.getContextPath() + "/assets/festivals/"
+                                        + folder + "/" + fileName,
+                                title));
+                    }
+                }
+            }
+        }
 
-	    while (result.size() < 3) {
-	        int i = result.size() + 1;
-	        result.add(new FestivalCardDTO(
-	            request.getContextPath()
-	            + "/assets/festivals/default/default" + i + ".jpg",
-	            "Festival"
-	        ));
-	    }
+        while (result.size() < 3) {
+            int index = result.size() + 1;
+            result.add(new FestivalCardDTO(
+                    request.getContextPath() + "/assets/festivals/default/default"
+                            + index + ".jpg",
+                    "Festival"));
+        }
 
-	    return result;
-	}
-
+        return result;
+    }
 }
-

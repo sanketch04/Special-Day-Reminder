@@ -5,6 +5,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta name="_csrf" content="${_csrf}" />
 <meta charset="UTF-8">
 <title>Insert title here</title>
 </head>
@@ -12,6 +13,8 @@
 <form method="post"
       action="${pageContext.request.contextPath}/admin/register"
       enctype="multipart/form-data">
+<input type="hidden" name="_csrf" value="${_csrf}" />
+
 
     <input type="text" name="name" placeholder="Name" required />
 

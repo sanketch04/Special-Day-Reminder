@@ -5,6 +5,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="_csrf" content="${_csrf}" />
     <title>Forgot Password | ASmitra</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -39,6 +40,7 @@
 
         <form method="post"
               action="${pageContext.request.contextPath}/send-otp">
+<input type="hidden" name="_csrf" value="${_csrf}" />
 
             <div class="field">
                 <input type="email"
