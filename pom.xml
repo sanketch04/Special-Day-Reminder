@@ -135,7 +135,7 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
-            <version>5.8.5</version>
+            <version>7.2.1</version>
         </dependency>
         <dependency>
             <groupId>com.sun.mail</groupId>
